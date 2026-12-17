@@ -95,6 +95,31 @@ test('does not retry a logged-out session or clear auth state', async () => {
     supervisor.stop({ closeSocket: false });
 });
 
+test('does not retry when another connection replaces this socket', async () => {
+    let socketCount = 0;
+    let giveUp;
+    const giveUpEvent = new Promise(resolve => {
+        giveUp = resolve;
+    });
+    const supervisor = createSocketSupervisor(() => {
+        socketCount++;
+        return makeSocket();
+    }, {
+        initialDelayMs: 1,
+        maxDelayMs: 1,
+        jitter: 0,
+        onGiveUp: giveUp
+    });
+
+    const socket = await supervisor.start();
+    closeSocket(socket, 440);
+    const details = await giveUpEvent;
+
+    assert.equal(details.reason, 'connection-replaced');
+    assert.equal(supervisor.isRunning, false);
+    assert.equal(socketCount, 1);
+});
+
 test('can restart while a previous socket factory is still pending', async () => {
     const resolvers = [];
     const sockets = [];

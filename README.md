@@ -175,7 +175,8 @@ import makeWASocket, {
 ```js
 import makeWASocket, {
   useMultiFileAuthState,
-  createSocketSupervisor
+  createSocketSupervisor,
+  Browsers
 } from '@mickeyteam/baileys'
 import pino from 'pino'
 
@@ -183,7 +184,13 @@ const { state, saveCreds } = await useMultiFileAuthState('./session')
 const supervisor = createSocketSupervisor(() => {
   const sock = makeWASocket({
     auth: state,
-    logger: pino({ level: 'info' })
+    logger: pino({ level: 'info' }),
+    browser: Browsers.macOS('Desktop'),
+    syncFullHistory: false,
+    connectTimeoutMs: 60000,
+    defaultQueryTimeoutMs: 60000,
+    keepAliveIntervalMs: 30000,
+    markOnlineOnConnect: false
   })
   sock.ev.on('creds.update', saveCreds)
   return sock
@@ -201,6 +208,9 @@ const supervisor = createSocketSupervisor(() => {
   onAuthRequired({ statusCode }) {
     console.error(`Session needs to be paired again (status ${statusCode})`)
   },
+  onGiveUp({ reason, statusCode }) {
+    console.warn(`Automatic reconnect stopped (${reason ?? statusCode}); check for another process using this session`)
+  },
   onError(error) {
     console.error('Socket creation failed:', error)
   }
@@ -209,7 +219,7 @@ const supervisor = createSocketSupervisor(() => {
 await supervisor.start()
 ```
 
-The supervisor closes disconnected sockets and retries transient disconnects with exponential backoff and jitter. Register bot event listeners in `onSocket`, since a reconnect creates a new socket. It does not erase auth files or try to bypass a logout. If WhatsApp revokes the session, pair the device again, then call `supervisor.start()` with the refreshed auth state. Use `supervisor.stop()` during shutdown. Network interruptions and WhatsApp-initiated logouts cannot be prevented by a client library.
+The socket uses the stable `Mac OS / Desktop` browser identity and caches Signal keys by default. The supervisor closes disconnected sockets and retries transient disconnects with exponential backoff and jitter, starting at about four seconds. A `connectionReplaced` conflict stops automatic retries and reports `connection-replaced` through `onGiveUp`; check that only one process is using the session before restarting. Register bot event listeners in `onSocket`, since a reconnect creates a new socket. A logged-out session is reported through `onAuthRequired`; the library does not erase auth files. Pair the device again, then restart with refreshed auth state. Use `supervisor.stop()` during shutdown. Network interruptions and WhatsApp-initiated logouts cannot be prevented by a client library.
 
 ### Mickeyteam banner
 
@@ -447,7 +457,7 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
 
 ## Pairing Code
 
-Instead of scanning a QR code, connect using an 8-character numeric pairing code:
+Instead of scanning a QR code, connect using an 8-character pairing code. This Linked Devices flow works with supported WhatsApp Messenger and WhatsApp Business accounts; it does not connect to Facebook Messenger.
 
 ```js
 import makeWASocket, { useMultiFileAuthState } from '@mickeyteam/baileys'
@@ -464,14 +474,17 @@ sock.ev.on('creds.update', saveCreds)
 if (!sock.authState.creds.registered) {
   const phoneNumber = '6281234567890' // No plus sign, spaces, or dashes.
 
-  setTimeout(async () => {
-    const code = await sock.requestPairingCode(phoneNumber)
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  try {
+    const code = await sock.requestPairingCode(phoneNumber, 'MICKDADY')
     console.log(`Pairing code: ${code}`)
-  }, 3000)
+  } catch (error) {
+    console.error('Could not request the pairing code:', error)
+  }
 }
 ```
 
-WhatsApp generates the code on its servers. Enter it on your phone under **Linked Devices → Link a Device → Link with phone number instead**.
+Enter `MICKDADY` on the phone under **Linked Devices → Link a Device → Link with phone number instead**. The pairing code is temporary and can only be pending once per session.
 
 ### One Code at a Time
 
@@ -479,13 +492,13 @@ Only one pairing code can be active per session. Requesting another code expires
 
 ### Custom Pairing Code
 
-A custom format or generator can be supplied through the options accepted by `requestPairingCode`:
+A custom 8-character code is passed as the second argument to `requestPairingCode`:
 
 ```js
-const code = await sock.requestPairingCode('6281234567890')
+const code = await sock.requestPairingCode('6281234567890', 'MICKDADY')
 ```
 
-A custom code must be exactly eight characters.
+Replace the example phone number with the account's number in international format. The supplied code must contain exactly eight characters; `MICKDADY` is eight characters.
 
 ### Check Pairing State
 
@@ -509,14 +522,24 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
   if (type !== 'notify') return
 
   for (const msg of messages) {
-    if (!msg.message) continue
+    try {
+      if (!msg.message || msg.key?.remoteJid === 'status@broadcast') continue
 
-    const sender = msg.key.remoteJid
-    const pushName = msg.pushName || 'User'
-    console.log(`Message from ${pushName} (${sender}):`, msg.message)
+      const timestamp = Number(msg.messageTimestamp) * 1000
+      if (Number.isFinite(timestamp) && Date.now() - timestamp > 5 * 60 * 1000) continue
+
+      const sender = msg.key.remoteJid
+      const pushName = msg.pushName || 'User'
+      console.log(`Message from ${pushName} (${sender}):`, msg.message)
+      // Run command parsing and handling here.
+    } catch (error) {
+      console.error('Failed to process incoming message:', error)
+    }
   }
 })
 ```
+
+For message retry recovery, `msgRetryCounterCache` is initialized internally with a TTL cache, and the socket remembers recent outgoing messages. Set `getMessage` to load a message by `{ remoteJid, id }` from your own persistent message store when available; the default returns `undefined`, so retries for messages not in the recent cache cannot be recovered from storage.
 
 ## Events
 

@@ -1,4 +1,4 @@
-# <div align='center'>PouCode</div>
+# <div align='center'>Mickeyteam-baileys</div>
 
 <p align="center">
 
@@ -9,11 +9,24 @@
 <div align='center'>
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![GitHub](https://img.shields.io/badge/source-GitHub-black.svg)](https://github.com/pou-code/Baileys)
+[![GitHub](https://img.shields.io/badge/source-GitHub-black.svg)](https://github.com/Mickeymozy/Mickeyteam-baileys)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
 
-A WebSockets library for interacting with WhatsApp Web, maintained under the **PouCode** brand.
+A WebSockets library for interacting with WhatsApp Web, maintained under the **MickeyTeam** brand.
 This project is a fork built on top of [Baileys](https://github.com/WhiskeySockets/Baileys) by WhiskeySockets.
+
+## Features
+
+- QR code and pairing-code authentication
+- Standard and custom auth state adapters, including SQLite, Redis, PostgreSQL, MySQL, MongoDB, and single/multi-file storage
+- Private, group, community, newsletter, call, business, and username APIs
+- Text, media, poll, order, product, contact, sticker, and rich/interactive message support
+- AI-rich message builders and Meta AI message helpers
+- Group sender-key sessions, LID/PN mapping, decryption retry handling, and message retry management
+- Auto-reconnection, offline node processing, transport support, and WebSocket connection monitoring
+- Newsletter follow/unfollow/mute operations with disconnect-aware request handling
+- Link preview, media upload/download, web app opt-in, sticker packs, and HTML multiplayer support
+- Event buffering, in-memory stores, and typed JavaScript/TypeScript exports
 
 </div>
 
@@ -25,18 +38,18 @@ Requires **Node.js 20+** (this package is ESM-only; see [Import](#import)).
 
 From the npm registry (once published):
 ```bash
-npm install @poucode/baileys
+npm install @mickeyteam/baileys
 ```
 
 Directly from GitHub:
 ```bash
-npm install github:pou-code/Baileys
+npm install github:Mickeymozy/Mickeyteam-baileys
 ```
 
 Or add it to your `package.json` manually:
 ```json
 "dependencies": {
-  "@poucode/baileys": "latest"
+  "@mickeyteam/baileys": "latest"
 }
 ```
 
@@ -45,7 +58,7 @@ Already have a bot built on the original `@whiskeysockets/baileys` and don't wan
 name points to this fork:
 ```json
 "dependencies": {
-  "@whiskeysockets/baileys": "npm:poucode/baileys"
+  "@whiskeysockets/baileys": "npm:@mickeyteam/baileys"
 }
 ```
 With this alias, keep using `require('@whiskeysockets/baileys')` in your code as-is — npm will
@@ -53,14 +66,14 @@ resolve it to this fork under the hood.
 
 You can also pin to a specific branch or commit:
 ```bash
-npm install github:pou-code/Baileys#main
+npm install github:Mickeymozy/Mickeyteam-baileys#main
 ```
 
 ## Import
 
 ESM (works on every supported Node.js version):
 ```javascript
-import makeWASocket, { Browsers, DisconnectReason } from '@poucode/baileys';
+import makeWASocket, { Browsers, DisconnectReason } from '@mickeyteam/baileys';
 ```
 
 CommonJS: the package is ESM-only, so `require()` only works on Node.js 22.12+ or 20.19+
@@ -69,7 +82,7 @@ CommonJS: the package is ESM-only, so `require()` only works on Node.js 22.12+ o
 const {
   default: makeWASocket,
   // other exports
-} = require('@poucode/baileys');
+} = require('@mickeyteam/baileys');
 ```
 
 ---
@@ -81,10 +94,10 @@ const {
 const {
   default: makeWASocket,
   Browsers
-} = require('@poucode/baileys');
+} = require('@mickeyteam/baileys');
 
 const client = makeWASocket({
-  browser: Browsers.poucode('Chrome')
+  browser: Browsers.mickeyteam('Chrome')
 });
 
 // `printQRInTerminal` is deprecated: the QR string now arrives via connection.update.
@@ -101,14 +114,14 @@ const {
   default: makeWASocket,
   fetchLatestWaWebVersion,
   Browsers
-} = require('@poucode/baileys');
+} = require('@mickeyteam/baileys');
 
 async function start() {
   // fetchLatestWaWebVersion() resolves to { version, isLatest, error? }
   const { version } = await fetchLatestWaWebVersion();
 
   const client = makeWASocket({
-    browser: Browsers.poucode('Chrome'),
+    browser: Browsers.mickeyteam('Chrome'),
     printQRInTerminal: false,
     version,
     aiLabel: false // set true to show an AI label on messages sent by the bot
@@ -129,7 +142,7 @@ start();
 const {
   default: makeWASocket,
   makeInMemoryStore
-} = require('@poucode/baileys');
+} = require('@mickeyteam/baileys');
 const pino = require('pino');
 
 const store = makeInMemoryStore({
@@ -163,21 +176,21 @@ logged into the same account). It does not affect delivery to the recipient.
 ```javascript
 // Sent to the recipient, but NOT synced to your other devices
 await client.relayMessage(m.chat, {
-  conversation: "Hello from PouCode"
+  conversation: "Hello from Mickeyteam"
 }, {
   noSelfSync: true
 });
 
 // Sent to the recipient AND synced to your other devices (default behavior)
 await client.relayMessage(m.chat, {
-  conversation: "Hello from PouCode"
+  conversation: "Hello from Mickeyteam"
 }, {
   noSelfSync: false
 });
 
 // Also works through sendMessage
 await client.sendMessage(m.chat, {
-  text: "Hello from PouCode"
+  text: "Hello from Mickeyteam"
 }, {
   noSelfSync: true
 });
@@ -418,9 +431,9 @@ await client.statusMention(m.chat, {
 
 ---
 
-# Merged Features (1.1.0)
+# Merged Features
 
-WaBail 1.1.0 merges the extra layers of the `wbails` fork on top of the PouCode core:
+Mickeyteam-baileys includes the extra socket and utility layers from the maintained fork stack:
 
 - `sock.*` privacy, interop, GraphQL/Wamo and message-builder layers (see `lib/Socket/privacy.js`, `interop.js`, `graphql.js`, `message-builder.js`)
 - Extra USync protocols: business, picture, text status, sidelist, feature (`lib/WAUSync/`)
@@ -429,7 +442,7 @@ WaBail 1.1.0 merges the extra layers of the `wbails` fork on top of the PouCode 
 - `makeInMemoryStore` persistence helpers: `writeToFile`, `readFromFile`, `writeToFileInterval`
 - 1:1 `cstoken` fallback: stores the NCT salt from app-state sync and attaches `cstoken` on private sends that have no `tctoken`. Disable per message with `{ cstoken: false }`.
 
-The newsletter implementation is the one from WaBail (`lib/Socket/newsletter.js`) and is used unchanged.
+The newsletter implementation is maintained in `lib/Socket/newsletter.js` and includes disconnect-aware follow handling.
 
 ## Private chat vs group notes
 
@@ -439,7 +452,7 @@ The newsletter implementation is the one from WaBail (`lib/Socket/newsletter.js`
 
 # Credits
 
-PouCode is a fork of [Baileys](https://github.com/WhiskeySockets/Baileys), originally created by
+Mickeyteam-baileys is a fork of [Baileys](https://github.com/WhiskeySockets/Baileys), originally created by
 [Adhiraj Singh](https://github.com/adiwajshing) and maintained by the WhiskeySockets community.
 All credit for the underlying protocol implementation goes to the original authors and contributors.
 See [LICENSE](LICENSE) for the full license text and copyright notices.

@@ -27,8 +27,9 @@ test('core public exports are present', () => {
     }
 });
 
-test('PouCode browser identity', () => {
-    assert.equal(baileys.Browsers.poucode('Chrome')[0], 'PouCode');
+test('Mickeyteam browser identity', () => {
+    assert.equal(baileys.Browsers.mickeyteam('Chrome')[0], 'Mickeyteam');
+    assert.equal(baileys.Browsers.poucode('Chrome')[0], 'Mickeyteam');
 });
 
 test('DisconnectReason values are stable', () => {
